@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="report_saleorder_document_reference" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//th[@name='th_description']" position="after">
+            <th name="th_reference" class="text-start" t-if="doc.state == 'sale'">
+                <t t-set="colspan_count" t-value="colspan_count + 1"/>
+                Reference
+            </th>
+        </xpath>
+        <xpath expr="//tr[@name='tr_product']/td[@name='td_product_name']" position="after">
+            <td name="td_product_reference" t-if="doc.state == 'sale'">
+                <span t-out="line.product_id.default_code or ''"/>
+            </td>
+        </xpath>
+        <xpath expr="//td[@name='td_combo_name']" position="attributes">
+            <attribute name="t-att-colspan">2 if doc.state == 'sale' else None</attribute>
+        </xpath>
+        <xpath expr="//td[@name='td_combo_price']" position="attributes">
+            <attribute name="t-att-colspan">colspan_count - (2 if doc.state == 'sale' else 1)</attribute>
+        </xpath>
+        <xpath expr="//td[@name='td_section_group_name']" position="attributes">
+            <attribute name="t-att-colspan">2 if doc.state == 'sale' else None</attribute>
+        </xpath>
+    </template>
+</odoo>

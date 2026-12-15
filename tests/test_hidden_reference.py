@@ -6,8 +6,7 @@ from odoo.tests import tagged
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
 
-@tagged("post_install", "-at_install")
-class TestHiddenReference(AccountTestInvoicingCommon):
+class ReferenceReportCommon(AccountTestInvoicingCommon):
     # Keep assertion failures readable when the rendered HTML contains the code.
     longMessage = False
 
@@ -38,6 +37,9 @@ class TestHiddenReference(AccountTestInvoicingCommon):
         html, _format = self.reports._render_qweb_html(report_name, docs.ids)
         return html.decode("utf-8")
 
+
+@tagged("post_install", "-at_install")
+class TestHiddenReference(ReferenceReportCommon):
     def _assert_hidden_reference(self, report_name, docs):
         html = self._render_html(report_name, docs)
         self.assertIn("Test", html, f"{report_name} did not render the product name")
