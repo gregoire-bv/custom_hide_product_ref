@@ -19,13 +19,17 @@ Le module n'a aucun réglage. Il est actif dès l'installation.
 | Avoir client | Sans référence | Oui |
 | Facture fournisseur | Inchangée | Non |
 | Commande fournisseur | Inchangée | Non |
-| Fiche produit, recherche, interface, e-mails, portail | Inchangés | Non |
+| Portail client (devis et commandes) | Sans référence | Non |
+| Fiche produit, recherche, interface interne, e-mails | Inchangés | Non |
 
 Le masquage s'applique au PDF et à l'aperçu HTML des rapports `sale.report_saleorder`, `sale.report_saleorder_pro_forma`, `account.report_invoice`, `account.report_invoice_with_payments` et `stock.report_deliveryslip`. La liste figure dans `HIDE_REFERENCE_REPORTS` (`models/ir_actions_report.py`). Une cellule de référence reste vide si le produit n'en a pas. La référence reste disponible pour la recherche, l'historique des ventes et les statistiques.
+
+Le catalogue `i18n/fr.po` traduit l'en-tête « Reference » en « Référence ».
 
 ## Fonctionnement technique
 
 - Une surcharge de `ir.actions.report._get_rendering_context` pose le contexte `display_default_code=False` sur les documents des rapports listés. Les rapports de vente et de facture impriment `line.label`, un champ calculé selon ce contexte. Aucun gabarit n'est copié pour le masquage.
+- `sale.order._get_order_lines_to_report` applique ce contexte aux lignes affichées dans le portail et le rapport de vente. La dépendance de `sale.order.line.label` à `display_default_code` distingue les libellés avec et sans référence dans le cache Odoo.
 - La description d'un mouvement de livraison est un texte enregistré qui commence par `[ref] Nom`. `stock.move._get_report_description_picking` et `_strip_report_description_product_prefix` en retirent le préfixe, que le rapport natif ne reconnaît plus quand le contexte est actif.
 - Des héritages QWeb ajoutent la colonne dans `views/report_saleorder.xml`, `views/report_invoice.xml` et `views/report_deliveryslip.xml`, et ajustent les `colspan` des sections, notes et combos.
 
@@ -37,7 +41,6 @@ Ajoutez `custom-addons` aux chemins d'extensions, actualisez la liste des applic
 
 - Un lot de rapports de facture qui mélange factures clients et fournisseurs garde les références pour tout le lot. Imprimez-les séparément.
 - Une description saisie à la main sur une ligne de livraison qui contient une référence n'est pas modifiée.
-- Le libellé de la colonne est « Reference » en anglais. Sans traduction française chargée, il reste en anglais.
 - L'avoir et le bon de commande suivent les hypothèses de la conception, à confirmer par la direction.
 - Les masques de numérotation et la remise à zéro des compteurs relèvent de `custom_document_sequence`.
 
