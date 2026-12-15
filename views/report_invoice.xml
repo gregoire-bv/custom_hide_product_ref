@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="report_invoice_document_reference" inherit_id="account.report_invoice_document">
+        <xpath expr="//table[@name='invoice_line_table']" position="before">
+            <t t-set="show_invoice_reference" t-value="o.move_type in ('out_invoice', 'out_refund')"/>
+        </xpath>
+        <xpath expr="//th[@name='th_description']" position="after">
+            <th name="th_reference" class="text-start" t-if="show_invoice_reference">
+                Reference
+            </th>
+        </xpath>
+        <xpath expr="//td[@name='account_invoice_line_name']" position="after">
+            <td name="td_product_reference" t-if="show_invoice_reference">
+                <span t-out="line.product_id.default_code or ''"/>
+            </td>
+        </xpath>
+        <xpath expr="//tr/t[@t-set='line_colspan']" position="after">
+            <t t-if="show_invoice_reference and (is_section or is_subsection or is_note)"
+               t-set="line_colspan" t-value="line_colspan + 1"/>
+        </xpath>
+        <xpath expr="//t[@name='account_invoice_line_section']/td[@colspan='2']" position="attributes">
+            <attribute name="colspan"/>
+            <attribute name="t-att-colspan">3 if show_invoice_reference else 2</attribute>
+        </xpath>
+        <xpath expr="//tr/t[@t-elif='is_note']/td" position="attributes">
+            <attribute name="colspan"/>
+            <attribute name="t-att-colspan">5 + display_discount + display_taxes if show_invoice_reference else 99</attribute>
+        </xpath>
+        <xpath expr="//t[@t-as='grouped_line']/t[@t-else]/t[@t-set='line_colspan']" position="after">
+            <t t-if="show_invoice_reference" t-set="line_colspan" t-value="line_colspan + 1"/>
+        </xpath>
+        <xpath expr="//td[@name='account_invoice_line_name_grouped']" position="attributes">
+            <attribute name="t-att-colspan">1 if grouped_line['display_type'] == 'product' else (3 if show_invoice_reference else 2)</attribute>
+        </xpath>
+        <xpath expr="//td[@name='account_invoice_line_name_grouped']" position="after">
+            <td name="td_product_reference" t-if="show_invoice_reference and grouped_line['display_type'] == 'product'">
+                <span t-out="(grouped_line.get('product') and grouped_line['product'].default_code) or ''"/>
+            </td>
+        </xpath>
+    </template>
+</odoo>

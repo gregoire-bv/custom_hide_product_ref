@@ -6,7 +6,7 @@
     "author": "Ghoussais",
     "license": "LGPL-3",
     "depends": ["sale", "account", "stock"],
-    "data": ["views/report_saleorder.xml"],
+    "data": ["views/report_saleorder.xml", "views/report_invoice.xml"],
     "installable": True,
     "application": False,
 }

@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 
+from lxml import html
+
 from odoo import Command
 from odoo.tests import tagged
 
@@ -50,7 +52,14 @@ class TestHiddenReference(ReferenceReportCommon):
 
     def test_invoice_has_no_reference_prefix(self):
         invoice = self._create_invoice_one_line(product_id=self.product, post=True)
-        self._assert_hidden_reference("account.report_invoice", invoice)
+        rendered_html = self._render_html("account.report_invoice", invoice)
+        self.assertNotIn("[this_is_a_ref]", rendered_html)
+        report = html.fromstring(rendered_html)
+        descriptions = report.xpath('//td[@name="account_invoice_line_name"]')
+        self.assertEqual(len(descriptions), 1)
+        description = descriptions[0].text_content()
+        self.assertIn("Test", description)
+        self.assertNotIn("this_is_a_ref", description)
 
     def test_delivery_slip_has_no_reference_prefix(self):
         self.order.action_confirm()
