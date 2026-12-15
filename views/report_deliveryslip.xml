@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="report_delivery_document_reference" inherit_id="stock.report_delivery_document">
+        <xpath expr="//table[@name='stock_move_table']//th[@name='th_sm_product']" position="after">
+            <th name="th_reference" class="text-start">Reference</th>
+        </xpath>
+        <xpath expr="//table[@name='stock_move_table']//td[span[@t-field='move.product_id']]" position="after">
+            <td name="td_product_reference">
+                <span t-out="move.product_id.default_code or ''"/>
+            </td>
+        </xpath>
+        <xpath expr="//table[@name='stock_move_line_table']//th[@name='th_sml_product']" position="after">
+            <th name="th_reference" class="text-start">Reference</th>
+        </xpath>
+    </template>
+
+    <template id="stock_report_delivery_has_serial_move_line_reference"
+              inherit_id="stock.stock_report_delivery_has_serial_move_line">
+        <xpath expr="//td[span[@t-field='move_line.product_id']]" position="after">
+            <td name="td_product_reference">
+                <span t-out="move_line.product_id.default_code or ''"/>
+            </td>
+        </xpath>
+        <xpath expr="//p[span[@t-out='description']]" position="before">
+            <t t-set="description" t-value="move_line.move_id._strip_report_description_product_prefix(description)"/>
+        </xpath>
+    </template>
+
+    <template id="stock_report_delivery_aggregated_move_lines_reference"
+              inherit_id="stock.stock_report_delivery_aggregated_move_lines">
+        <xpath expr="//tr[@t-foreach='aggregated_lines']/td[1]" position="after">
+            <td name="td_product_reference">
+                <span t-out="aggregated_lines[line]['product'].default_code or ''"/>
+            </td>
+        </xpath>
+        <xpath expr="//tr[@t-foreach='aggregated_lines']/td[1]/p" position="before">
+            <t t-set="description"
+               t-value="aggregated_lines[line]['move']._strip_report_description_product_prefix(aggregated_lines[line]['description'])"/>
+        </xpath>
+        <xpath expr="//tr[@t-foreach='aggregated_lines']/td[1]/p" position="attributes">
+            <attribute name="t-if">description</attribute>
+        </xpath>
+        <xpath expr="//tr[@t-foreach='aggregated_lines']/td[1]/p/span" position="attributes">
+            <attribute name="t-out">description</attribute>
+        </xpath>
+    </template>
+</odoo>

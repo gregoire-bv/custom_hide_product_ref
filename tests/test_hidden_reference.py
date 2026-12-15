@@ -65,7 +65,15 @@ class TestHiddenReference(ReferenceReportCommon):
         self.order.action_confirm()
         picking = self.order.picking_ids
         self.assertEqual(len(picking), 1)
-        self._assert_hidden_reference("stock.report_deliveryslip", picking)
+
+        rendered_html = self._render_html("stock.report_deliveryslip", picking)
+        self.assertNotIn("[this_is_a_ref]", rendered_html)
+        report = html.fromstring(rendered_html)
+        descriptions = report.xpath(
+            '//table[@name="stock_move_table"]/tbody/tr/td[span[normalize-space(.)="Test"]]'
+        )
+        self.assertEqual(len(descriptions), 1)
+        self.assertNotIn("this_is_a_ref", descriptions[0].text_content())
 
     def test_vendor_bill_keeps_reference(self):
         bill = self._create_invoice_one_line(

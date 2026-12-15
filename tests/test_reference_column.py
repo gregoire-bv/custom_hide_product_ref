@@ -136,3 +136,72 @@ class TestReferenceColumn(ReferenceReportCommon):
                 # The mobile section cell duplicates the desktop section cell.
                 cells = [cell for cell in row.xpath("./td") if "d-md-none" not in cell.classes]
                 self.assertEqual(sum(int(cell.get("colspan", "1")) for cell in cells), header_width)
+
+    def _create_assigned_delivery(self, lot=None):
+        self.order.action_confirm()
+        picking = self.order.picking_ids
+        self.assertEqual(len(picking), 1)
+        move = picking.move_ids
+        self.env["stock.quant"].sudo()._update_available_quantity(
+            self.product, move.location_id, move.product_uom_qty, lot_id=lot,
+        )
+        picking.action_assign()
+        self.assertEqual(picking.state, "assigned")
+        return picking
+
+    def _validate_delivery(self, picking):
+        picking.with_context(skip_backorder=True).button_validate()
+        self.assertEqual(picking.state, "done")
+
+    def _delivery_reference_text(self, picking, table_name):
+        report = html.fromstring(self._render_html("stock.report_deliveryslip", picking))
+        tables = report.xpath('//table[@name=$table_name]', table_name=table_name)
+        self.assertEqual(len(tables), 1)
+        table = tables[0]
+        headers = table.xpath('./thead/tr/th[@name="th_reference"]')
+        self.assertEqual(len(headers), 1)
+        cells = table.xpath('./tbody/tr/td[@name="td_product_reference"]')
+        self.assertEqual(len(cells), 1)
+        return cells[0].text_content().strip()
+
+    def test_delivery_slip_has_reference_column_before_done(self):
+        picking = self._create_assigned_delivery()
+        self.assertEqual(self._delivery_reference_text(picking, "stock_move_table"), "this_is_a_ref")
+
+    def test_delivery_slip_has_reference_column_when_done(self):
+        picking = self._create_assigned_delivery()
+        self._validate_delivery(picking)
+        self.assertEqual(self._delivery_reference_text(picking, "stock_move_line_table"), "this_is_a_ref")
+
+    def test_delivery_slip_without_reference_renders_empty_cell(self):
+        self.product.default_code = False
+        picking = self._create_assigned_delivery()
+        self.assertEqual(self._delivery_reference_text(picking, "stock_move_table"), "")
+
+    def test_delivery_slip_done_description_has_no_reference_prefix(self):
+        self.product.tracking = "lot"
+        lot = self.env["stock.lot"].create({
+            "name": "Delivery lot",
+            "product_id": self.product.id,
+            "company_id": self.order.company_id.id,
+        })
+        picking = self._create_assigned_delivery(lot=lot)
+        picking.move_ids.description_picking = "[this_is_a_ref] Test"
+        self._validate_delivery(picking)
+
+        lot_group = self.env.ref("stock.group_lot_on_delivery_slip")
+        for show_lot in (False, True):
+            with self.subTest(show_lot=show_lot):
+                group_command = Command.link if show_lot else Command.unlink
+                self.env.user.sudo().write({"group_ids": [group_command(lot_group.id)]})
+                rendered_html = self._render_html("stock.report_deliveryslip", picking)
+                self.assertNotIn("[this_is_a_ref]", rendered_html)
+
+                report = html.fromstring(rendered_html)
+                tables = report.xpath('//table[@name="stock_move_line_table"]')
+                self.assertEqual(len(tables), 1)
+                table = tables[0]
+                self.assertEqual(bool(table.xpath('./thead/tr/th[@name="lot_serial"]')), show_lot)
+                descriptions = table.xpath('./tbody/tr/td[span[normalize-space(.)="Test"]]')
+                self.assertEqual(len(descriptions), 1)
+                self.assertEqual(descriptions[0].xpath('normalize-space(.)'), "Test")
