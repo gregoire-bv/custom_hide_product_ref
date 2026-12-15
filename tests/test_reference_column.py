@@ -8,6 +8,11 @@ from .test_hidden_reference import ReferenceReportCommon
 
 @tagged("post_install", "-at_install")
 class TestReferenceColumn(ReferenceReportCommon):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.partner_a.lang = "en_US"
+
     def _render_order(self):
         return html.fromstring(self._render_html("sale.report_saleorder", self.order))
 
@@ -17,11 +22,34 @@ class TestReferenceColumn(ReferenceReportCommon):
 
         headers = report.xpath('//thead/tr/th[@name="th_reference"]')
         self.assertEqual(len(headers), 1)
-        self.assertIn(headers[0].text_content().strip(), ("Reference", "Référence"))
+        self.assertEqual(headers[0].text_content().strip(), "Reference")
 
         cells = report.xpath('//tr[@name="tr_product"]/td[@name="td_product_reference"]')
         self.assertEqual(len(cells), 1)
         self.assertEqual(cells[0].text_content().strip(), "this_is_a_ref")
+
+    def test_reference_column_label_is_translated_in_french(self):
+        lang = "fr_FR"
+        self.env["res.lang"]._activate_lang(lang)
+        # Activating a language does not import the module's QWeb translations.
+        module = self.env["ir.module.module"]._get("custom_hide_product_ref")
+        module._update_translations(lang)
+        self.partner_a.lang = lang
+
+        picking = self._create_assigned_delivery()
+        invoice = self._create_invoice_one_line(product_id=self.product, post=True)
+        reports = self.reports.with_context(lang=lang)
+        for report_name, document in (
+            ("sale.report_saleorder", self.order),
+            ("account.report_invoice", invoice),
+            ("stock.report_deliveryslip", picking),
+        ):
+            with self.subTest(report=report_name):
+                rendered_html, _ = reports._render_qweb_html(report_name, document.ids)
+                report = html.fromstring(rendered_html.decode("utf-8"))
+                headers = report.xpath('//th[@name="th_reference"]')
+                self.assertEqual(len(headers), 1)
+                self.assertEqual(headers[0].text_content().strip(), "Référence")
 
     def test_quote_has_no_reference_column(self):
         for state in ("draft", "sent", "cancel"):
@@ -77,7 +105,7 @@ class TestReferenceColumn(ReferenceReportCommon):
     def _assert_invoice_reference_column(self, report):
         headers = report.xpath('//thead/tr/th[@name="th_reference"]')
         self.assertEqual(len(headers), 1)
-        self.assertIn(headers[0].text_content().strip(), ("Reference", "Référence"))
+        self.assertEqual(headers[0].text_content().strip(), "Reference")
 
         cells = report.xpath('//tbody/tr/td[@name="td_product_reference"]')
         self.assertEqual(len(cells), 1)

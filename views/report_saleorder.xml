@@ -2,10 +2,8 @@
 <odoo>
     <template id="report_saleorder_document_reference" inherit_id="sale.report_saleorder_document">
         <xpath expr="//th[@name='th_description']" position="after">
-            <th name="th_reference" class="text-start" t-if="doc.state == 'sale'">
-                <t t-set="colspan_count" t-value="colspan_count + 1"/>
-                Reference
-            </th>
+            <th name="th_reference" class="text-start"
+                t-if="doc.state == 'sale'"><t t-set="colspan_count" t-value="colspan_count + 1"/>Reference</th>
         </xpath>
         <xpath expr="//tr[@name='tr_product']/td[@name='td_product_name']" position="after">
             <td name="td_product_reference" t-if="doc.state == 'sale'">

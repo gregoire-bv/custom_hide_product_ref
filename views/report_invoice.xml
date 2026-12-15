@@ -5,9 +5,7 @@
             <t t-set="show_invoice_reference" t-value="o.move_type in ('out_invoice', 'out_refund')"/>
         </xpath>
         <xpath expr="//th[@name='th_description']" position="after">
-            <th name="th_reference" class="text-start" t-if="show_invoice_reference">
-                Reference
-            </th>
+            <th name="th_reference" class="text-start" t-if="show_invoice_reference">Reference</th>
         </xpath>
         <xpath expr="//td[@name='account_invoice_line_name']" position="after">
             <td name="td_product_reference" t-if="show_invoice_reference">
